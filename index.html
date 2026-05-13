@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cohort ROAS Dashboard</title>
+    <!-- SEO 및 설명 -->
+    <meta name="description" content="코호트 기반 일별 광고비 회수율(ROAS) 성과 분석 및 목표 달성도 모니터링 대시보드">
+    <!-- 폰트 로드 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 아이콘 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 커스텀 스타일 -->
+    <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header class="top-bar">
+            <div class="logo">
+                <i class="fa-solid fa-chart-line"></i>
+                <h1>Cohort ROAS Dashboard</h1>
+            </div>
+            <div class="header-actions">
+                <span class="status-badge warning" id="data-status"><i class="fa-solid fa-spinner fa-spin"></i> 데이터 로드 대기중</span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <!-- 컨트롤 패널 카드 -->
+            <section class="control-panel glass-card">
+                <div class="control-group file-upload-group">
+                    <label><i class="fa-solid fa-file-csv"></i> 기준 CSV 파일 업로드</label>
+                    <div class="file-drop-area" id="file-drop-area">
+                        <input type="file" id="csv-file-input" accept=".csv">
+                        <span class="drop-text" id="drop-text-label"><i class="fa-solid fa-cloud-arrow-up"></i> CSV 파일 첨부 또는 드래그</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="d-day-select"><i class="fa-solid fa-calendar-days"></i> 분석 기준일차</label>
+                    <div class="select-wrapper">
+                        <select id="d-day-select">
+                            <option value="D1" selected>D1 ROAS</option>
+                            <!-- JS로 동적 생성 -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label for="target-roas-input"><i class="fa-solid fa-bullseye"></i> 목표 ROAS (%)</label>
+                    <div class="input-wrapper">
+                        <input type="number" id="target-roas-input" placeholder="예: 20" value="20" min="0" step="0.1">
+                        <span class="unit">%</span>
+                    </div>
+                </div>
+
+                <div class="control-group">
+                    <label><i class="fa-solid fa-wand-magic-sparkles"></i> 차트 최적화 옵션</label>
+                    <div class="toggle-wrapper">
+                        <label class="switch">
+                            <input type="checkbox" id="outlier-toggle" checked>
+                            <span class="slider round"></span>
+                        </label>
+                        <span class="toggle-label">튀는 값 축소 및 점선 생략 표시</span>
+                    </div>
+                </div>
+
+                <div class="control-action">
+                    <button type="button" id="analyze-btn" class="btn-primary">
+                        <i class="fa-solid fa-play"></i> 조건부 심층 분석 실행
+                    </button>
+                </div>
+            </section>
+
+            <!-- 시각화 영역 카드 -->
+            <section class="chart-section glass-card">
+                <div class="chart-header">
+                    <h2><span id="chart-title-indicator">D1</span> 성과 추이 비교</h2>
+                    <div class="legend-container">
+                        <div class="legend-item"><span class="legend-color cost"></span> 지출 (Cost)</div>
+                        <div class="legend-item"><span class="legend-color actual"></span> Actual ROAS</div>
+                        <div class="legend-item"><span class="legend-color target"></span> 목표 ROAS</div>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="roasChart"></canvas>
+                </div>
+            </section>
+        </main>
+
+        <!-- 심층 통계 분석 섹션 -->
+        <section class="advanced-section">
+            <div class="advanced-grid">
+                <!-- 롤링 상관계수 카드 -->
+                <div class="glass-card advanced-card">
+                    <div class="chart-header">
+                        <h2><i class="fa-solid fa-chart-line" style="color:#a855f7"></i> 최근 30일 롤링 상관계수 추이</h2>
+                        <span class="stat-highlight" id="current-correlation-badge">0.00</span>
+                    </div>
+                    <div class="chart-container secondary-chart">
+                        <canvas id="correlationChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- 산점도 및 한계효율 카드 -->
+                <div class="glass-card advanced-card">
+                    <div class="chart-header">
+                        <h2><i class="fa-solid fa-circle-dot" style="color:#ec4899"></i> 지출액(Cost) vs ROAS 산점도</h2>
+                        <span class="stat-highlight" id="diminishing-point-badge">분석중</span>
+                    </div>
+                    <div class="chart-container secondary-chart">
+                        <canvas id="scatterChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI 성과 진단 요약 배너 -->
+            <div class="glass-card summary-banner" id="summary-banner">
+                <div class="banner-icon">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                </div>
+                <div class="banner-content">
+                    <div class="summary-title-row">
+                        <h3>AI 예산 효율성 진단 리포트</h3>
+                        <span class="summary-status-tag" id="summary-status-tag">진단중</span>
+                    </div>
+                    <p id="summary-text">데이터를 분석하여 상관관계 및 예산 한계 효율 지점을 산출하고 있습니다.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- 라이브러리 로드 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="./script.js"></script>
+</body>
+</html>
